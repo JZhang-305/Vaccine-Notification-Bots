@@ -54,10 +54,10 @@ def format_brand(brand):
         brand = "Southeastern Grocers"
         return brand
     elif brand == 'hyvee':
-        brand == 'Hy-Vee'
+        brand = 'Hy-Vee'
         return brand
     elif brand == 'thrifty_white':
-        brand == 'Thrifty White'
+        brand = 'Thrifty White'
         return brand
     elif brand == 'heb':
         brand = 'H-E-B'
@@ -109,7 +109,8 @@ while True:
     try:
         ct = requests.get(
             'https://www.vaccinespotter.org/api/v0/states/ct.json').json()['features']
-    except BaseException:
+    except (requests.RequestException, KeyError, ValueError) as e:
+        print(f"Error fetching vaccine data: {e}")
         continue
     for location in ct:
         if location['properties']['appointments_available_all_doses']:

@@ -7,7 +7,6 @@ from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.common.keys import Keys
 from datetime import datetime
 
-
 # input api key
 api_key = ""
 # input api secret key
@@ -17,7 +16,6 @@ access_token = ""
 # input access secret token
 access_secret_token = ""
 
-
 # put initials of the state
 initials = ""
 
@@ -26,7 +24,6 @@ state = ""
 
 # put file_path to chromedriver
 file_path = ""
-
 
 options = webdriver.ChromeOptions()
 
@@ -65,61 +62,54 @@ cities = driver.find_elements_by_class_name("city")
 counter = 0
 for city in cities:
     locations[str(city.text)] = (counter, False)
-    
     counter += 1
-
 
 while True:
 
     driver.get(cvslink)
     time.sleep(7)
     link = driver.find_element_by_link_text(state)
-    
-    '''
-    the try-except block below is to bypass CVS's pop-up message. 
-    if clicking link to get state vaccine info fails because of click interference, I will close the pop-up
-    '''
 
+    # The try-except block below is to bypass CVS's pop-up message.
+    # If clicking link to get state vaccine info fails because of click interference, close the pop-up
     try:
         link.click()
-    except:
+    except Exception as e:
+        print(f"Click intercepted, closing popup: {e}")
         survey = driver.find_element_by_link_text("No, thanks")
         survey.click()
         time.sleep(5)
         link.click()
-        
+
     time.sleep(7)
     statuses = driver.find_elements_by_class_name("status")
-   
-    try:    
+
+    try:
         for key in locations:
 
             # when specific cvs location has vaccine(s) but did not in the previous loop
-            if "Available" in statuses[locations[key][0]].text and locations[key][1] == False:
+            if "Available" in statuses[locations[key][0]].text and locations[key][1] is False:
                 now = datetime.now()
                 timestamp = now.strftime("%m/%d %H:%M")
                 message = "As of " + timestamp + ": New appointment(s) available at [CVS - " + key + "]\n\n" + cvslink2
-                
+
                 # print message to console
                 print(message)
                 # tweeting message to vaccine bot account
                 api.update_status(message)
 
                 locations[key][1] = True
-            
+
             # when specific cvs location still has vaccine(s) available
-            elif "Available" in statuses[locations[key][0]].text and locations[key][1] == True:
+            elif "Available" in statuses[locations[key][0]].text and locations[key][1] is True:
                 continue
 
             # when specific cvs location does not have vaccines
             else:
                 locations[key][1] = False
-                
-                
-                
-    except:
+
+    except (IndexError, KeyError) as e:
+        print(f"Error processing locations: {e}")
         continue
 
     time.sleep(interval)
-
-    

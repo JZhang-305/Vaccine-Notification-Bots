@@ -1,6 +1,5 @@
 # Note: This bot was never released because of issues with Mailgun API and was scrapped in May 2020 since vaccine availability was no longer an issue
 
-
 import requests
 from time import sleep
 from datetime import datetime
@@ -9,7 +8,6 @@ from oauth2client.service_account import ServiceAccountCredentials
 from collections import namedtuple
 import pgeocode
 import math
-from datetime import datetime
 
 # file with the google drive api authentication info
 SECRETS_FILE = ""
@@ -55,6 +53,7 @@ def zip_to_coordinate(zipcode):
         coordinate.state_code)
     return lat_long
 
+
 # function to calculate distance between 2 coordinates
 def distance(origin, destination):
 
@@ -72,9 +71,11 @@ def distance(origin, destination):
     # returning distance from user to location in miles
     return d * 0.621371
 
+
 # function for basic writing to excel
 def write_to_excel(message, row, column):
     sheet.update_cell(row, column, message)
+
 
 # function to format brand name to how it is properly formatted
 def format_brand(brand):
@@ -114,16 +115,13 @@ def format_brand(brand):
     elif brand == 'heb':
         brand = 'H-E-B'
         return brand
-    elif brand == 'thrifty_white':
-        brand = 'Thrifty White'
-        return brand
     elif brand == 'price_chopper':
         brand = 'Price Chopper'
         return brand
     else:
         brand = brand.title()
-
         return brand
+
 
 # function to compile message to send in twitter dm
 def compile_message(name, brand, address, city, state, url, coordinates):
@@ -158,6 +156,7 @@ def compile_message(name, brand, address, city, state, url, coordinates):
         else:
             return False
 
+
 # function to send a email
 def send_email(recipient, text, brand):
     # log email in .txt file
@@ -190,6 +189,7 @@ def send_email_no_brand(recipient, text):
                       "to": [recipient, "_____"],
                       "subject": "COVID Vaccine appointment(s) available",
               "text": text})
+
 
 # function to alert of multiple locations at once
 def send_multiple_emails(recipient, text):
@@ -238,7 +238,7 @@ while True:
             try:
                 if response[key].isspace() and key in list_of_used_categories:
                     sheet.delete_rows(deletion_counter)
-            except AttributeError:
+            except (AttributeError, TypeError):
                 continue
 
     for response in responses:
@@ -333,7 +333,7 @@ while True:
                         latitude = location.coordinates[1]
                         longitude = location.coordinates[0]
                         formatted_coordinates = (latitude, longitude)
-                    except TypeError:
+                    except (TypeError, IndexError):
                         pass
                     message = compile_message(
                         location.name,
@@ -352,28 +352,28 @@ while True:
         elif len(send_backlog) == 1:
             if location.brand is not None:
                 try:
-
                     send_email(
                         response['Email Address'],
                         send_backlog[0],
                         location.brand)
-                except BaseException:
+                except (requests.RequestException, KeyError) as e:
+                    print(f"Error sending email: {e}")
                     continue
             elif location.brand is None:
                 try:
-
                     send_email_no_brand(
                         response['Email Address'], send_backlog[0])
-                except BaseException:
+                except (requests.RequestException, KeyError) as e:
+                    print(f"Error sending email: {e}")
                     continue
         elif len(send_backlog) > 1:
             full_message = ''
             for message in send_backlog:
                 full_message += ('\n' + message)
             try:
-
                 send_multiple_emails(response['Email Address'], full_message)
-            except BaseException:
+            except (requests.RequestException, KeyError) as e:
+                print(f"Error sending email: {e}")
                 continue
 
     already_available = []
